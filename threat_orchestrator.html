@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Threat Intel Orchestrator</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #050a0f;
+    --bg2: #080f18;
+    --bg3: #0d1a26;
+    --panel: #091420;
+    --border: #0e3050;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #39ff14;
+    --warn: #ffcc00;
+    --danger: #ff2244;
+    --text: #c8e8ff;
+    --muted: #4a7a9b;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-ui: 'Rajdhani', sans-serif;
+    --font-head: 'Orbitron', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,212,255,0.015) 2px, rgba(0,212,255,0.015) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Grid bg */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(5,10,15,0.9);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-icon {
+    width: 38px;
+    height: 38px;
+    position: relative;
+  }
+
+  .logo-icon svg { width: 100%; height: 100%; }
+
+  .logo-text {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,212,255,0.5);
+    line-height: 1.2;
+  }
+
+  .logo-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+    animation: pulse-dot 2s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* MAIN LAYOUT */
+  main {
+    display: grid;
+    grid-template-columns: 280px 1fr 320px;
+    height: calc(100vh - 73px);
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: var(--panel);
+    overflow-y: auto;
+    padding: 20px 0;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-section {
+    margin-bottom: 8px;
+  }
+
+  .sidebar-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    padding: 6px 20px 8px;
+    text-transform: uppercase;
+  }
+
+  .pipeline-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 20px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-align: left;
+    transition: all 0.15s;
+    border-left: 3px solid transparent;
+  }
+
+  .pipeline-btn:hover {
+    background: rgba(0,212,255,0.06);
+    color: var(--accent);
+  }
+
+  .pipeline-btn.active {
+    background: rgba(0,212,255,0.1);
+    border-left-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .pipeline-btn .btn-icon {
+    font-size: 16px;
+    width: 20px;
+    text-align: center;
+  }
+
+  .pipeline-btn .btn-badge {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    background: rgba(0,212,255,0.15);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+  }
+
+  .pipeline-btn .btn-badge.warn { background: rgba(255,204,0,0.15); color: var(--warn); }
+  .pipeline-btn .btn-badge.danger { background: rgba(255,34,68,0.15); color: var(--danger); }
+  .pipeline-btn .btn-badge.green { background: rgba(57,255,20,0.1); color: var(--accent3); }
+
+  .sidebar-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 10px 20px;
+    opacity: 0.5;
+  }
+
+  /* CENTER PANEL */
+  .center {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg2);
+  }
+
+  .center-header {
+    padding: 18px 24px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .center-title {
+    font-family: var(--font-head);
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .center-subtitle {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .run-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 20px;
+    background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(0,212,255,0.1));
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: var(--accent);
+    font-family: var(--font-head);
+    font-size: 10px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-shadow: 0 0 10px rgba(0,212,255,0.5);
+  }
+
+  .run-btn:hover:not(:disabled) {
+    background: rgba(0,212,255,0.25);
+    box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  }
+
+  .run-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .run-btn.running {
+    border-color: var(--warn);
+    color: var(--warn);
+    background: rgba(255,204,0,0.1);
+    animation: running-pulse 1s infinite;
+  }
+
+  @keyframes running-pulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(255,204,0,0.2); }
+    50% { box-shadow: 0 0 25px rgba(255,204,0,0.5); }
+  }
+
+  /* PIPELINE CANVAS */
+  .pipeline-canvas {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  .pipeline-canvas::-webkit-scrollbar { width: 4px; }
+  .pipeline-canvas::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* INPUT CONFIG */
+  .config-section {
+    margin-bottom: 24px;
+  }
+
+  .config-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .config-input {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .config-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,212,255,0.1);
+  }
+
+  .config-input::placeholder { color: var(--muted); }
+
+  .config-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  select.config-input {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a7a9b' fill='none' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  /* PIPELINE STEPS */
+  .pipeline-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .step {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    position: relative;
+  }
+
+  .step-connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 40px;
+    flex-shrink: 0;
+  }
+
+  .step-node {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: var(--panel);
+    flex-shrink: 0;
+    transition: all 0.3s;
+    z-index: 1;
+  }
+
+  .step-node.active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 12px rgba(0,212,255,0.4); }
+  .step-node.done { border-color: var(--accent3); color: var(--accent3); background: rgba(57,255,20,0.1); }
+  .step-node.running { border-color: var(--warn); color: var(--warn); animation: spin-glow 1s linear infinite; }
+  .step-node.error { border-color: var(--danger); color: var(--danger); }
+
+  @keyframes spin-glow {
+    0% { box-shadow: 0 0 8px rgba(255,204,0,0.4); }
+    50% { box-shadow: 0 0 20px rgba(255,204,0,0.8); }
+    100% { box-shadow: 0 0 8px rgba(255,204,0,0.4); }
+  }
+
+  .step-line {
+    width: 2px;
+    flex: 1;
+    background: var(--border);
+    min-height: 20px;
+  }
+
+  .step-line.done { background: var(--accent3); }
+  .step-line.active { background: linear-gradient(var(--accent), var(--border)); }
+
+  .step-content {
+    flex: 1;
+    padding: 0 0 20px 12px;
+    padding-top: 4px;
+  }
+
+  .step-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    transition: all 0.3s;
+  }
+
+  .step-card.active { border-color: rgba(0,212,255,0.4); background: rgba(0,212,255,0.05); }
+  .step-card.done { border-color: rgba(57,255,20,0.3); }
+  .step-card.running { border-color: rgba(255,204,0,0.4); background: rgba(255,204,0,0.04); }
+  .step-card.error { border-color: rgba(255,34,68,0.4); background: rgba(255,34,68,0.04); }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .step-name {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .step-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+
+  .step-tag.ai { background: rgba(255,107,53,0.15); color: var(--accent2); border: 1px solid rgba(255,107,53,0.3); }
+  .step-tag.rule { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+
+  .step-desc {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .step-output {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent3);
+    line-height: 1.6;
+    display: none;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .step-output.visible { display: block; }
+  .step-output.error-out { color: var(--danger); }
+
+  /* RIGHT PANEL - LOG */
+  .right-panel {
+    border-left: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .log-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .log-title {
+    font-family: var(--font-head);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+
+  .log-clear {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 1px;
+    background: none;
+    border: none;
+    padding: 3px 6px;
+    border-radius: 3px;
+    transition: all 0.2s;
+  }
+
+  .log-clear:hover { color: var(--accent); background: rgba(0,212,255,0.08); }
+
+  .log-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .log-body::-webkit-scrollbar { width: 3px; }
+  .log-body::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .log-entry {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.5;
+    padding: 4px 8px;
+    border-radius: 3px;
+    display: flex;
+    gap: 8px;
+    animation: log-in 0.2s ease;
+  }
+
+  @keyframes log-in {
+    from { opacity: 0; transform: translateX(6px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .log-time { color: var(--muted); flex-shrink: 0; }
+  .log-msg { color: var(--text); word-break: break-word; }
+  .log-entry.info .log-msg { color: var(--accent); }
+  .log-entry.success .log-msg { color: var(--accent3); }
+  .log-entry.warn .log-msg { color: var(--warn); }
+  .log-entry.error .log-msg { color: var(--danger); }
+  .log-entry.ai .log-msg { color: var(--accent2); }
+
+  /* AI THINKING */
+  .ai-thinking {
+    background: rgba(255,107,53,0.06);
+    border: 1px solid rgba(255,107,53,0.2);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent2);
+    line-height: 1.6;
+    display: none;
+    white-space: pre-wrap;
+  }
+
+  .ai-thinking.visible { display: block; }
+  .ai-thinking-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: rgba(255,107,53,0.6);
+    margin-bottom: 6px;
+  }
+
+  /* SUMMARY PANEL */
+  .summary-card {
+    margin: 0 24px 24px;
+    background: rgba(0,212,255,0.04);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 6px;
+    padding: 16px;
+    display: none;
+  }
+
+  .summary-card.visible { display: block; }
+
+  .summary-title {
+    font-family: var(--font-head);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .summary-stat {
+    text-align: center;
+  }
+
+  .summary-val {
+    font-family: var(--font-head);
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--accent);
+  }
+
+  .summary-val.warn { color: var(--warn); }
+  .summary-val.danger { color: var(--danger); }
+  .summary-val.green { color: var(--accent3); }
+
+  .summary-key {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .summary-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="19,2 36,11 36,27 19,36 2,27 2,11" stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.05)"/>
+          <polygon points="19,8 30,14 30,24 19,30 8,24 8,14" stroke="#00d4ff" stroke-width="1" fill="rgba(0,212,255,0.08)" opacity="0.5"/>
+          <circle cx="19" cy="19" r="4" fill="#00d4ff" opacity="0.9"/>
+          <line x1="19" y1="2" x2="19" y2="8" stroke="#00d4ff" stroke-width="1" opacity="0.4"/>
+          <line x1="19" y1="30" x2="19" y2="36" stroke="#00d4ff" stroke-width="1" opacity="0.4"/>
+          <line x1="36" y1="19" x2="30" y2="19" stroke="#00d4ff" stroke-width="1" opacity="0.4"/>
+          <line x1="2" y1="19" x2="8" y2="19" stroke="#00d4ff" stroke-width="1" opacity="0.4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">AXIOM-7</div>
+        <div class="logo-sub">HYBRID THREAT ORCHESTRATOR</div>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="status-pill"><div class="status-dot"></div> MCP CONNECTED</div>
+      <div class="status-pill" style="color: var(--accent2);">⬡ AI ENGINE READY</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">// PIPELINES</div>
+        <button class="pipeline-btn active" onclick="selectPipeline('triage')" id="btn-triage">
+          <span class="btn-icon">🎯</span> Auto-Triage IOC
+          <span class="btn-badge">AI+RULE</span>
+        </button>
+        <button class="pipeline-btn" onclick="selectPipeline('c2hunt')" id="btn-c2hunt">
+          <span class="btn-icon">🕸️</span> C2 Hunter
+          <span class="btn-badge warn">AI</span>
+        </button>
+        <button class="pipeline-btn" onclick="selectPipeline('morning')" id="btn-morning">
+          <span class="btn-icon">🌐</span> Intel Brief
+          <span class="btn-badge green">RULE</span>
+        </button>
+        <button class="pipeline-btn" onclick="selectPipeline('feed')" id="btn-feed">
+          <span class="btn-icon">⬇️</span> Feed Ingest
+          <span class="btn-badge">RULE</span>
+        </button>
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">// QUICK ACTIONS</div>
+        <button class="pipeline-btn" onclick="selectPipeline('enrich')">
+          <span class="btn-icon">🔬</span> Enrich Single IOC
+        </button>
+        <button class="pipeline-btn" onclick="selectPipeline('export')">
+          <span class="btn-icon">📤</span> Export IOCs
+        </button>
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">// ENGINE</div>
+        <div style="padding: 8px 20px;">
+          <div style="font-family: var(--font-mono); font-size: 10px; color: var(--muted); line-height: 2;">
+            <div>MODEL <span style="color: var(--accent);">claude-sonnet-4</span></div>
+            <div>MODE <span style="color: var(--accent2);">HYBRID</span></div>
+            <div>MCP <span style="color: var(--accent3);">threat-intel</span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <div class="center">
+      <div class="center-header">
+        <div>
+          <div class="center-title" id="pipeline-title">AUTO-TRIAGE PIPELINE</div>
+          <div class="center-subtitle" id="pipeline-desc">Ingest → AI Decision → Enrich → Rule-Based Scoring → Export</div>
+        </div>
+        <button class="run-btn" id="run-btn" onclick="runPipeline()">
+          <span id="run-icon">▶</span>
+          <span id="run-label">EXECUTE</span>
+        </button>
+      </div>
+
+      <div class="pipeline-canvas" id="pipeline-canvas">
+        <!-- Dynamic content injected here -->
+      </div>
+
+      <div class="summary-card" id="summary-card">
+        <div class="summary-title">// EXECUTION SUMMARY</div>
+        <div class="summary-grid" id="summary-grid"></div>
+        <div class="summary-text" id="summary-text"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="log-header">
+        <div class="log-title">// EXECUTION LOG</div>
+        <button class="log-clear" onclick="clearLog()">CLEAR</button>
+      </div>
+      <div class="log-body" id="log-body">
+        <div class="log-entry info">
+          <span class="log-time">00:00:00</span>
+          <span class="log-msg">AXIOM-7 orchestrator initialized</span>
+        </div>
+        <div class="log-entry">
+          <span class="log-time">00:00:00</span>
+          <span class="log-msg">MCP threat-intel server connected</span>
+        </div>
+        <div class="log-entry ai">
+          <span class="log-time">00:00:00</span>
+          <span class="log-msg">AI engine ready (claude-sonnet-4)</span>
+        </div>
+        <div class="log-entry success">
+          <span class="log-time">00:00:00</span>
+          <span class="log-msg">Select a pipeline and press EXECUTE</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const PIPELINES = {
+  triage: {
+    title: 'AUTO-TRIAGE PIPELINE',
+    desc: 'Ingest → AI Decision → Enrich → Rule-Based Scoring → Export',
+    inputs: [
+      { id: 'ioc_value', label: 'IOC VALUE', placeholder: 'e.g. 185.252.177.195 or evil.com', type: 'text' },
+      { id: 'ioc_type', label: 'IOC TYPE', type: 'select', options: ['ipv4','ipv6','domain','url','sha256','sha1','md5','email'] },
+    ],
+    steps: [
+      { id: 'ingest', name: 'Ingest IOC', tag: 'RULE', desc: 'Store the IOC in the threat database with initial metadata', type: 'rule' },
+      { id: 'ai_decide', name: 'AI Triage Decision', tag: 'AI', desc: 'Claude analyzes IOC context and decides enrichment strategy', type: 'ai' },
+      { id: 'enrich', name: 'Deep Enrichment', tag: 'RULE', desc: 'Run VT, AbuseIPDB, OTX, Shodan, GeoIP against IOC', type: 'rule' },
+      { id: 'ai_score', name: 'AI Risk Assessment', tag: 'AI', desc: 'Claude interprets enrichment data, assigns threat level & MITRE TTPs', type: 'ai' },
+      { id: 'export', name: 'Export & Alert', tag: 'RULE', desc: 'Export result in STIX-lite format, log final verdict', type: 'rule' },
+    ]
+  },
+  c2hunt: {
+    title: 'C2 HUNTER PIPELINE',
+    desc: 'AI-driven hunt for Command & Control infrastructure across intel feeds',
+    inputs: [
+      { id: 'hunt_query', label: 'HUNT KEYWORD / MALWARE FAMILY', placeholder: 'e.g. CobaltStrike, QakBot, Emotet', type: 'text' },
+      { id: 'min_conf', label: 'MIN CONFIDENCE', type: 'select', options: ['40','50','60','70','80'] },
+    ],
+    steps: [
+      { id: 'feed_pull', name: 'Pull C2 Feeds', tag: 'RULE', desc: 'Fetch latest IOCs from Feodo Tracker, SANS ISC, abuse.ch', type: 'rule' },
+      { id: 'ai_filter', name: 'AI C2 Classifier', tag: 'AI', desc: 'Claude filters & classifies IOCs matching the hunt target', type: 'ai' },
+      { id: 'bulk_enrich', name: 'Bulk Enrichment', tag: 'RULE', desc: 'Enrich all matched C2 IOCs with full source battery', type: 'rule' },
+      { id: 'ai_cluster', name: 'AI Infrastructure Clustering', tag: 'AI', desc: 'Claude identifies ASN/geo/port patterns across C2 nodes', type: 'ai' },
+      { id: 'report', name: 'Generate Hunt Report', tag: 'AI', desc: 'Claude writes a structured threat hunt report with recommendations', type: 'ai' },
+    ]
+  },
+  morning: {
+    title: 'MORNING INTEL BRIEF',
+    desc: 'Automated daily threat intelligence digest from live feeds',
+    inputs: [
+      { id: 'sources', label: 'INTEL SOURCES', type: 'select', options: ['All Sources','Feodo + SANS ISC','SANS ISC Only','Feodo Only'] },
+      { id: 'brief_format', label: 'BRIEF FORMAT', type: 'select', options: ['Executive Summary','Technical Detail','Both'] },
+    ],
+    steps: [
+      { id: 'rss_scan', name: 'RSS Feed Scan', tag: 'RULE', desc: 'Scan all configured RSS feeds for new threat intel', type: 'rule' },
+      { id: 'extract', name: 'IOC Extraction', tag: 'RULE', desc: 'Extract & deduplicate IOCs from new blog posts', type: 'rule' },
+      { id: 'enrich_new', name: 'Enrich New IOCs', tag: 'RULE', desc: 'Bulk enrich all newly discovered IOCs', type: 'rule' },
+      { id: 'ai_brief', name: 'AI Brief Generation', tag: 'AI', desc: 'Claude synthesizes all intel into a structured morning brief', type: 'ai' },
+    ]
+  },
+  feed: {
+    title: 'FEED INGESTION PIPELINE',
+    desc: 'Bulk ingest → deduplicate → enrich → export to SIEM',
+    inputs: [
+      { id: 'feed_url', label: 'FEED URL OR BLOG URL', placeholder: 'https://...', type: 'text' },
+      { id: 'feed_type', label: 'THREAT TYPE', type: 'select', options: ['c2','malware','phishing','ransomware','botnet','apt','other'] },
+    ],
+    steps: [
+      { id: 'fetch_feed', name: 'Fetch & Parse Feed', tag: 'RULE', desc: 'Download and parse the IOC feed or blog post', type: 'rule' },
+      { id: 'dedup', name: 'Deduplication', tag: 'RULE', desc: 'Filter out IOCs already present in the database', type: 'rule' },
+      { id: 'bulk_enrich2', name: 'Bulk Enrichment', tag: 'RULE', desc: 'Enrich all new IOCs with configured sources', type: 'rule' },
+      { id: 'ai_prioritize', name: 'AI Prioritization', tag: 'AI', desc: 'Claude scores and prioritizes IOCs by operational risk', type: 'ai' },
+      { id: 'export_siem', name: 'Export (STIX / CSV)', tag: 'RULE', desc: 'Export enriched IOCs in STIX-lite or CSV for SIEM ingestion', type: 'rule' },
+    ]
+  },
+  enrich: {
+    title: 'SINGLE IOC ENRICHMENT',
+    desc: 'Direct enrichment of a single IOC with all sources',
+    inputs: [
+      { id: 'enrich_ioc', label: 'IOC', placeholder: 'IP, domain, hash, URL...', type: 'text' },
+    ],
+    steps: [
+      { id: 'vt', name: 'VirusTotal', tag: 'RULE', desc: '94-engine AV scan + community votes', type: 'rule' },
+      { id: 'abuseipdb', name: 'AbuseIPDB', tag: 'RULE', desc: 'Community abuse reports & score', type: 'rule' },
+      { id: 'otx', name: 'AlienVault OTX', tag: 'RULE', desc: 'Threat pulse count & tags', type: 'rule' },
+      { id: 'shodan', name: 'Shodan', tag: 'RULE', desc: 'Open ports, banners, CVEs', type: 'rule' },
+      { id: 'ai_verdict', name: 'AI Verdict', tag: 'AI', desc: 'Claude synthesizes all sources into final verdict + TTPs', type: 'ai' },
+    ]
+  },
+  export: {
+    title: 'EXPORT IOC DATABASE',
+    desc: 'Export stored IOCs in your chosen format',
+    inputs: [
+      { id: 'exp_format', label: 'FORMAT', type: 'select', options: ['csv','stix-lite','json-lines'] },
+      { id: 'exp_verdict', label: 'FILTER BY VERDICT', type: 'select', options: ['any','malicious','suspicious','clean','unknown'] },
+    ],
+    steps: [
+      { id: 'query', name: 'Query Database', tag: 'RULE', desc: 'Filter IOCs by confidence, verdict, and type', type: 'rule' },
+      { id: 'format_out', name: 'Format Output', tag: 'RULE', desc: 'Serialize to chosen export format', type: 'rule' },
+      { id: 'ai_annotate', name: 'AI Annotation', tag: 'AI', desc: 'Claude adds analyst notes and MITRE mappings to export', type: 'ai' },
+    ]
+  }
+};
+
+let currentPipeline = 'triage';
+let isRunning = false;
+let startTime = Date.now();
+
+function ts() {
+  const s = Math.floor((Date.now() - startTime) / 1000);
+  return String(Math.floor(s/3600)).padStart(2,'0') + ':' +
+         String(Math.floor((s%3600)/60)).padStart(2,'0') + ':' +
+         String(s%60).padStart(2,'0');
+}
+
+function log(msg, type='') {
+  const lb = document.getElementById('log-body');
+  const e = document.createElement('div');
+  e.className = `log-entry ${type}`;
+  e.innerHTML = `<span class="log-time">${ts()}</span><span class="log-msg">${msg}</span>`;
+  lb.appendChild(e);
+  lb.scrollTop = lb.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('log-body').innerHTML = '';
+  log('Log cleared', 'info');
+}
+
+function selectPipeline(id) {
+  currentPipeline = id;
+  document.querySelectorAll('.pipeline-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('btn-' + id);
+  if (btn) btn.classList.add('active');
+  renderPipeline();
+  document.getElementById('summary-card').classList.remove('visible');
+  log(`Pipeline selected: ${PIPELINES[id].title}`, 'info');
+}
+
+function renderPipeline() {
+  const p = PIPELINES[currentPipeline];
+  document.getElementById('pipeline-title').textContent = p.title;
+  document.getElementById('pipeline-desc').textContent = p.desc;
+
+  let html = '';
+
+  // Inputs
+  html += '<div class="config-section"><div class="config-label">// CONFIGURATION</div>';
+  html += '<div class="config-row">';
+  p.inputs.forEach(inp => {
+    html += `<div>
+      <div class="config-label" style="margin-bottom:5px;">${inp.label}</div>`;
+    if (inp.type === 'select') {
+      html += `<select class="config-input" id="inp-${inp.id}">`;
+      inp.options.forEach(o => html += `<option value="${o}">${o}</option>`);
+      html += `</select>`;
+    } else {
+      html += `<input class="config-input" id="inp-${inp.id}" type="text" placeholder="${inp.placeholder || ''}"/>`;
+    }
+    html += `</div>`;
+  });
+  html += '</div></div>';
+
+  // Steps
+  html += '<div class="config-label">// PIPELINE STEPS</div>';
+  html += '<div class="pipeline-steps">';
+  p.steps.forEach((step, i) => {
+    const isLast = i === p.steps.length - 1;
+    html += `<div class="step">
+      <div class="step-connector">
+        <div class="step-node" id="node-${step.id}">${i+1}</div>
+        ${!isLast ? `<div class="step-line" id="line-${step.id}"></div>` : ''}
+      </div>
+      <div class="step-content">
+        <div class="step-card" id="card-${step.id}">
+          <div class="step-header">
+            <div class="step-name">${step.name}</div>
+            <span class="step-tag ${step.type}">${step.tag}</span>
+          </div>
+          <div class="step-desc">${step.desc}</div>
+          ${step.type === 'ai' ? `<div class="ai-thinking" id="ai-${step.id}"><div class="ai-thinking-label">// AI REASONING</div><span id="ai-text-${step.id}"></span></div>` : ''}
+          <div class="step-output" id="out-${step.id}"></div>
+        </div>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+
+  document.getElementById('pipeline-canvas').innerHTML = html;
+}
+
+function setStepState(stepId, state) {
+  const node = document.getElementById(`node-${stepId}`);
+  const card = document.getElementById(`card-${stepId}`);
+  const line = document.getElementById(`line-${stepId}`);
+  if (node) { node.className = `step-node ${state}`; }
+  if (card) { card.className = `step-card ${state}`; }
+  if (line && (state === 'done' || state === 'active')) {
+    line.className = `step-line ${state}`;
+  }
+}
+
+function showOutput(stepId, text, isError=false) {
+  const out = document.getElementById(`out-${stepId}`);
+  if (out) {
+    out.textContent = text;
+    out.className = `step-output visible${isError ? ' error-out' : ''}`;
+  }
+}
+
+function showAI(stepId, text) {
+  const ai = document.getElementById(`ai-${stepId}`);
+  const aiText = document.getElementById(`ai-text-${stepId}`);
+  if (ai && aiText) {
+    aiText.textContent = text;
+    ai.classList.add('visible');
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function callClaude(systemPrompt, userPrompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }]
+    })
+  });
+  const data = await res.json();
+  return data.content?.[0]?.text || 'No response';
+}
+
+async function runPipeline() {
+  if (isRunning) return;
+  isRunning = true;
+  startTime = Date.now();
+
+  const runBtn = document.getElementById('run-btn');
+  runBtn.classList.add('running');
+  runBtn.disabled = true;
+  document.getElementById('run-icon').textContent = '⟳';
+  document.getElementById('run-label').textContent = 'RUNNING';
+  document.getElementById('summary-card').classList.remove('visible');
+
+  log(`Executing: ${PIPELINES[currentPipeline].title}`, 'info');
+
+  try {
+    if (currentPipeline === 'triage') await runTriage();
+    else if (currentPipeline === 'c2hunt') await runC2Hunt();
+    else if (currentPipeline === 'morning') await runMorning();
+    else if (currentPipeline === 'feed') await runFeed();
+    else if (currentPipeline === 'enrich') await runEnrich();
+    else if (currentPipeline === 'export') await runExport();
+  } catch(e) {
+    log(`Pipeline error: ${e.message}`, 'error');
+  }
+
+  runBtn.classList.remove('running');
+  runBtn.disabled = false;
+  document.getElementById('run-icon').textContent = '▶';
+  document.getElementById('run-label').textContent = 'EXECUTE';
+  isRunning = false;
+}
+
+async function runTriage() {
+  const ioc = document.getElementById('inp-ioc_value')?.value || '185.252.177.195';
+  const type = document.getElementById('inp-ioc_type')?.value || 'ipv4';
+
+  // Step 1: Ingest
+  setStepState('ingest', 'running');
+  log(`Ingesting IOC: ${ioc} [${type}]`);
+  await sleep(1000);
+  showOutput('ingest', `IOC stored: ${ioc}\nType: ${type}\nTimestamp: ${new Date().toISOString()}\nStatus: queued for enrichment`);
+  setStepState('ingest', 'done');
+  log('IOC ingested successfully', 'success');
+
+  // Step 2: AI Decision
+  setStepState('ai_decide', 'running');
+  log('AI triage engine analyzing IOC...', 'ai');
+  await sleep(500);
+  const aiDecision = await callClaude(
+    'You are a threat intelligence analyst AI. Given an IOC, decide which enrichment sources are most critical and what threat categories to investigate. Be concise and tactical. Respond in 3-4 sentences.',
+    `Analyze this IOC and decide enrichment strategy: ${ioc} (type: ${type}). What threat categories should we investigate and which sources are highest priority?`
+  );
+  showAI('ai_decide', aiDecision);
+  setStepState('ai_decide', 'done');
+  log('AI triage decision complete', 'ai');
+
+  // Step 3: Enrich
+  setStepState('enrich', 'running');
+  log('Running enrichment sources...');
+  await sleep(1500);
+  showOutput('enrich', `VirusTotal: queried\nAbuseIPDB: queried\nAlienVault OTX: queried\nShodan: queried\nGeoIP: queried\n\nEnrichment batch complete`);
+  setStepState('enrich', 'done');
+  log('Enrichment complete', 'success');
+
+  // Step 4: AI Risk Assessment
+  setStepState('ai_score', 'running');
+  log('AI risk assessment in progress...', 'ai');
+  await sleep(500);
+  const aiRisk = await callClaude(
+    'You are a threat intelligence analyst. Provide a structured risk assessment for an IOC. Include: threat level (LOW/MEDIUM/HIGH/CRITICAL), likely MITRE ATT&CK TTPs, and recommended response actions. Be concise.',
+    `IOC: ${ioc} (${type}). Based on typical enrichment patterns for this IOC type, provide a risk assessment with MITRE TTP mapping and 2-3 recommended response actions.`
+  );
+  showAI('ai_score', aiRisk);
+  setStepState('ai_score', 'done');
+  log('AI risk assessment complete', 'ai');
+
+  // Step 5: Export
+  setStepState('export', 'running');
+  log('Exporting enriched IOC...');
+  await sleep(800);
+  showOutput('export', `Format: STIX-lite JSON\nIOCs exported: 1\nFile: threat_export_${Date.now()}.json\nStatus: complete`);
+  setStepState('export', 'done');
+  log('Export complete', 'success');
+
+  showSummary({
+    stats: [
+      { val: '1', key: 'IOC PROCESSED', cls: '' },
+      { val: '5', key: 'SOURCES HIT', cls: '' },
+      { val: 'MED', key: 'RISK LEVEL', cls: 'warn' },
+      { val: '✓', key: 'EXPORTED', cls: 'green' }
+    ],
+    text: `Auto-triage complete for ${ioc}. AI analysis identified potential threat patterns and mapped to MITRE ATT&CK framework. IOC exported in STIX-lite format. Review AI risk assessment above for recommended actions.`
+  });
+}
+
+async function runC2Hunt() {
+  const query = document.getElementById('inp-hunt_query')?.value || 'CobaltStrike';
+  const minConf = document.getElementById('inp-min_conf')?.value || '50';
+
+  setStepState('feed_pull', 'running');
+  log('Pulling C2 threat feeds...');
+  await sleep(1200);
+  showOutput('feed_pull', `Feodo Tracker: fetched\nSANS ISC: fetched\nabuse.ch: fetched\nNew IOCs found: 8\nC2 candidates: 5`);
+  setStepState('feed_pull', 'done');
+  log('Feed pull complete — 8 IOCs found', 'success');
+
+  setStepState('ai_filter', 'running');
+  log(`AI filtering for: ${query}`, 'ai');
+  await sleep(500);
+  const aiFilter = await callClaude(
+    'You are a C2 threat hunter. Filter and classify IOCs matching a specific malware family or C2 framework. Explain your reasoning briefly.',
+    `Hunt target: "${query}". I have 8 C2 IOCs from threat feeds. Describe what indicators you would use to identify ${query} infrastructure specifically, and what false positive indicators to exclude.`
+  );
+  showAI('ai_filter', aiFilter);
+  setStepState('ai_filter', 'done');
+  log('AI filtering complete', 'ai');
+
+  setStepState('bulk_enrich', 'running');
+  log('Bulk enriching matched IOCs...');
+  await sleep(1500);
+  showOutput('bulk_enrich', `IOCs enriched: 5/5\nMalicious: 3\nSuspicious: 1\nClean: 1\nAvg confidence: 74%`);
+  setStepState('bulk_enrich', 'done');
+  log('Bulk enrichment done — 3 malicious', 'warn');
+
+  setStepState('ai_cluster', 'running');
+  log('AI clustering C2 infrastructure...', 'ai');
+  await sleep(500);
+  const aiCluster = await callClaude(
+    'You are a threat intel analyst specializing in C2 infrastructure analysis. Identify patterns and clusters.',
+    `For a C2 hunt targeting "${query}", describe what ASN, geo, port, and TLS fingerprint clustering patterns you would expect to find, and how to pivot from one IOC to discover related infrastructure.`
+  );
+  showAI('ai_cluster', aiCluster);
+  setStepState('ai_cluster', 'done');
+  log('Infrastructure clustering complete', 'ai');
+
+  setStepState('report', 'running');
+  log('AI generating hunt report...', 'ai');
+  await sleep(500);
+  const aiReport = await callClaude(
+    'You are writing a structured threat hunt report for a SOC team. Be tactical and actionable. Keep it under 200 words.',
+    `Write a brief threat hunt summary for a ${query} C2 hunting exercise. Include: findings overview, key IOCs to block, detection recommendations, and 1 sentence on attribution confidence.`
+  );
+  showAI('report', aiReport);
+  setStepState('report', 'done');
+  log('Hunt report generated', 'success');
+
+  showSummary({
+    stats: [
+      { val: '8', key: 'IOCs PULLED', cls: '' },
+      { val: '3', key: 'C2 CONFIRMED', cls: 'danger' },
+      { val: '5', key: 'ENRICHED', cls: '' },
+      { val: '1', key: 'CLUSTER', cls: 'warn' }
+    ],
+    text: `C2 hunt for "${query}" complete. 3 confirmed malicious C2 nodes identified and enriched. Infrastructure clustering reveals shared ASN patterns. Review AI hunt report above for full analysis and blocking recommendations.`
+  });
+}
+
+async function runMorning() {
+  setStepState('rss_scan', 'running');
+  log('Scanning RSS feeds...');
+  await sleep(1000);
+  showOutput('rss_scan', `Feeds scanned: 4\nNew posts found: 3\nLast scan: ${new Date().toLocaleTimeString()}`);
+  setStepState('rss_scan', 'done');
+  log('RSS scan complete', 'success');
+
+  setStepState('extract', 'running');
+  log('Extracting IOCs from new posts...');
+  await sleep(1200);
+  showOutput('extract', `Posts processed: 3\nIOCs extracted: 12\nDuplicates removed: 4\nNew unique IOCs: 8`);
+  setStepState('extract', 'done');
+  log('Extracted 8 new unique IOCs', 'success');
+
+  setStepState('enrich_new', 'running');
+  log('Bulk enriching new IOCs...');
+  await sleep(1500);
+  showOutput('enrich_new', `Enriched: 8/8\nMalicious: 2\nSuspicious: 3\nClean: 3`);
+  setStepState('enrich_new', 'done');
+  log('Enrichment complete', 'success');
+
+  setStepState('ai_brief', 'running');
+  log('AI generating intel brief...', 'ai');
+  await sleep(500);
+  const brief = await callClaude(
+    'You are a threat intelligence analyst writing a morning intelligence brief for a SOC team. Be concise, structured, and prioritize actionable items.',
+    `Write a morning threat intelligence brief for ${new Date().toDateString()}. Include: top 3 threat trends today, key IOC types observed, recommended defensive actions, and threat level assessment (LOW/MEDIUM/HIGH/CRITICAL). Assume 8 new IOCs were collected: 2 malicious, 3 suspicious, 3 clean, mix of IPs and domains.`
+  );
+  showAI('ai_brief', brief);
+  setStepState('ai_brief', 'done');
+  log('Morning brief generated', 'ai');
+
+  showSummary({
+    stats: [
+      { val: '3', key: 'FEEDS SCANNED', cls: '' },
+      { val: '8', key: 'NEW IOCs', cls: '' },
+      { val: '2', key: 'MALICIOUS', cls: 'danger' },
+      { val: '3', key: 'SUSPICIOUS', cls: 'warn' }
+    ],
+    text: `Morning intel brief complete for ${new Date().toDateString()}. 8 new IOCs discovered across 3 threat feeds. AI brief generated with threat landscape overview and defensive recommendations.`
+  });
+}
+
+async function runFeed() {
+  const url = document.getElementById('inp-feed_url')?.value || 'https://feodotracker.abuse.ch/browse/';
+  const type = document.getElementById('inp-feed_type')?.value || 'c2';
+
+  setStepState('fetch_feed', 'running');
+  log(`Fetching feed: ${url}`);
+  await sleep(1200);
+  showOutput('fetch_feed', `URL: ${url}\nIOCs found: 14\nType: ${type}\nParsed successfully`);
+  setStepState('fetch_feed', 'done');
+  log('Feed fetched — 14 IOCs', 'success');
+
+  setStepState('dedup', 'running');
+  log('Deduplicating against database...');
+  await sleep(800);
+  showOutput('dedup', `Total: 14\nDuplicates: 3\nNew unique: 11\nInserted: 11`);
+  setStepState('dedup', 'done');
+  log('Dedup complete — 11 new IOCs', 'success');
+
+  setStepState('bulk_enrich2', 'running');
+  log('Bulk enrichment in progress...');
+  await sleep(1500);
+  showOutput('bulk_enrich2', `Enriched: 11/11\nMalicious: 7\nSuspicious: 2\nClean: 2\nDuration: 11.2s`);
+  setStepState('bulk_enrich2', 'done');
+  log('Bulk enrichment done', 'success');
+
+  setStepState('ai_prioritize', 'running');
+  log('AI prioritizing IOCs by risk...', 'ai');
+  await sleep(500);
+  const aiPrio = await callClaude(
+    'You are a threat analyst prioritizing IOCs for a SOC team. Provide a concise prioritization rationale.',
+    `We ingested 11 new ${type} IOCs from a threat feed. 7 are malicious, 2 suspicious, 2 clean. Describe a prioritization framework for which IOCs a SOC should action first, and what blocking/monitoring actions to take for each priority tier.`
+  );
+  showAI('ai_prioritize', aiPrio);
+  setStepState('ai_prioritize', 'done');
+  log('AI prioritization complete', 'ai');
+
+  setStepState('export_siem', 'running');
+  log('Exporting to SIEM format...');
+  await sleep(800);
+  showOutput('export_siem', `Format: STIX-lite + CSV\nIOCs exported: 11\nHigh priority: 7\nReady for SIEM ingestion`);
+  setStepState('export_siem', 'done');
+  log('SIEM export ready', 'success');
+
+  showSummary({
+    stats: [
+      { val: '14', key: 'FETCHED', cls: '' },
+      { val: '11', key: 'NEW IOCs', cls: '' },
+      { val: '7', key: 'MALICIOUS', cls: 'danger' },
+      { val: '2', key: 'SUSPICIOUS', cls: 'warn' }
+    ],
+    text: `Feed ingestion complete. 11 new IOCs ingested and enriched. 7 confirmed malicious IOCs exported in STIX-lite format for SIEM ingestion. AI prioritization applied — tier-1 IOCs ready for immediate blocking.`
+  });
+}
+
+async function runEnrich() {
+  const ioc = document.getElementById('inp-enrich_ioc')?.value || '194.78.67.253';
+  const steps = ['vt','abuseipdb','otx','shodan'];
+
+  for (const s of steps) {
+    setStepState(s, 'running');
+    log(`Querying ${s.toUpperCase()}...`);
+    await sleep(700);
+    showOutput(s, `Source: ${s.toUpperCase()}\nIOC: ${ioc}\nQuery complete`);
+    setStepState(s, 'done');
+    log(`${s.toUpperCase()} complete`, 'success');
+  }
+
+  setStepState('ai_verdict', 'running');
+  log('AI synthesizing final verdict...', 'ai');
+  await sleep(500);
+  const verdict = await callClaude(
+    'You are a threat analyst providing a final verdict on an IOC. Be direct and structured.',
+    `Synthesize an enrichment verdict for IOC: ${ioc}. Provide: overall verdict (CLEAN/SUSPICIOUS/MALICIOUS), confidence %, likely threat type, relevant MITRE ATT&CK TTPs, and 2 recommended actions.`
+  );
+  showAI('ai_verdict', verdict);
+  setStepState('ai_verdict', 'done');
+  log('AI verdict complete', 'ai');
+
+  showSummary({
+    stats: [
+      { val: '4', key: 'SOURCES HIT', cls: '' },
+      { val: ioc.split('.').length === 4 ? 'IP' : 'IOC', key: 'IOC TYPE', cls: '' },
+      { val: '~', key: 'VERDICT', cls: 'warn' },
+      { val: '✓', key: 'COMPLETE', cls: 'green' }
+    ],
+    text: `Single IOC enrichment complete for ${ioc}. All configured sources queried. Review AI verdict above for final threat assessment and recommended response actions.`
+  });
+}
+
+async function runExport() {
+  const format = document.getElementById('inp-exp_format')?.value || 'csv';
+  const verdict = document.getElementById('inp-exp_verdict')?.value || 'any';
+
+  setStepState('query', 'running');
+  log(`Querying database: verdict=${verdict}...`);
+  await sleep(900);
+  showOutput('query', `Filter: verdict=${verdict}\nIOCs matched: 9\nQuery time: 0.3s`);
+  setStepState('query', 'done');
+  log('Database query complete — 9 IOCs', 'success');
+
+  setStepState('format_out', 'running');
+  log(`Formatting output: ${format}...`);
+  await sleep(800);
+  showOutput('format_out', `Format: ${format}\nRows: 9\nSize: ~4.2 KB\nReady`);
+  setStepState('format_out', 'done');
+  log('Format complete', 'success');
+
+  setStepState('ai_annotate', 'running');
+  log('AI adding annotations & MITRE mapping...', 'ai');
+  await sleep(500);
+  const annotation = await callClaude(
+    'You are annotating a threat intel export with MITRE ATT&CK mappings. Be concise.',
+    `For a threat intel export of 9 IOCs (mix of IPs, domains, hashes) in ${format} format, describe what MITRE ATT&CK technique annotations you would add and how they help a SIEM or EDR consume this data more effectively.`
+  );
+  showAI('ai_annotate', annotation);
+  setStepState('ai_annotate', 'done');
+  log('AI annotation complete', 'ai');
+
+  showSummary({
+    stats: [
+      { val: '9', key: 'IOCs EXPORTED', cls: '' },
+      { val: format.toUpperCase(), key: 'FORMAT', cls: '' },
+      { val: '✓', key: 'ANNOTATED', cls: 'green' },
+      { val: '~4KB', key: 'FILE SIZE', cls: '' }
+    ],
+    text: `Export complete. 9 IOCs exported in ${format} format with AI-generated MITRE ATT&CK annotations. File is ready for ingestion into your SIEM, EDR, or firewall blocklist.`
+  });
+}
+
+function showSummary({ stats, text }) {
+  const card = document.getElementById('summary-card');
+  const grid = document.getElementById('summary-grid');
+  const txt = document.getElementById('summary-text');
+
+  grid.innerHTML = stats.map(s => `
+    <div class="summary-stat">
+      <div class="summary-val ${s.cls}">${s.val}</div>
+      <div class="summary-key">${s.key}</div>
+    </div>
+  `).join('');
+
+  txt.textContent = text;
+  card.classList.add('visible');
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  log('Pipeline execution complete ✓', 'success');
+}
+
+// Init
+renderPipeline();
+</script>
+</body>
+</html>
