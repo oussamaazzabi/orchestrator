@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AXIOM-7 Threat Orchestrator</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#050a0f;--bg2:#080f18;--panel:#091420;--border:#0e3050;--accent:#00d4ff;--accent3:#39ff14;--warn:#ffcc00;--danger:#ff2244;--text:#c8e8ff;--muted:#4a7a9b;--mono:'Share Tech Mono',monospace;--ui:'Rajdhani',sans-serif;--head:'Orbitron',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,255,0.015) 2px,rgba(0,212,255,0.015) 4px);pointer-events:none;z-index:9999;}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr;min-height:100vh;}
+header{border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;background:rgba(5,10,15,0.95);backdrop-filter:blur(8px);position:sticky;top:0;z-index:100;gap:10px;flex-wrap:wrap;}
+.logo{display:flex;align-items:center;gap:11px;flex-shrink:0;}
+.logo svg{width:32px;height:32px;}
+.lt{font-family:var(--head);font-size:11px;font-weight:900;letter-spacing:3px;color:var(--accent);text-shadow:0 0 20px rgba(0,212,255,0.5);}
+.ls{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:2px;}
+.hr{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.hl{font-family:var(--mono);font-size:9px;color:var(--muted);white-space:nowrap;}
+#base-url{background:rgba(0,212,255,0.05);border:1px solid var(--border);border-radius:4px;padding:5px 9px;color:var(--accent);font-family:var(--mono);font-size:11px;width:300px;outline:none;}
+#base-url:focus{border-color:var(--accent);}
+#cs{font-family:var(--mono);font-size:9px;padding:5px 9px;border-radius:3px;cursor:pointer;white-space:nowrap;}
+#cs.idle{background:rgba(255,204,0,0.1);color:var(--warn);border:1px solid rgba(255,204,0,0.2);}
+#cs.ok{background:rgba(57,255,20,0.1);color:var(--accent3);border:1px solid rgba(57,255,20,0.2);}
+#cs.err{background:rgba(255,34,68,0.1);color:var(--danger);border:1px solid rgba(255,34,68,0.2);}
+.sp{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--muted);}
+.sd{width:6px;height:6px;border-radius:50%;background:var(--accent3);box-shadow:0 0 8px var(--accent3);animation:pd 2s infinite;}
+@keyframes pd{0%,100%{opacity:1;}50%{opacity:.4;}}
+main{display:grid;grid-template-columns:245px 1fr 285px;height:calc(100vh - 59px);overflow:hidden;}
+aside{border-right:1px solid var(--border);background:var(--panel);overflow-y:auto;padding:13px 0;}
+aside::-webkit-scrollbar{width:3px;}
+aside::-webkit-scrollbar-thumb{background:var(--border);}
+.sl{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--muted);padding:5px 13px 7px;}
+.pb{display:flex;align-items:center;gap:7px;width:100%;padding:9px 13px;background:transparent;border:none;cursor:pointer;color:var(--text);font-family:var(--ui);font-size:13px;font-weight:600;text-align:left;transition:all .15s;border-left:3px solid transparent;}
+.pb:hover{background:rgba(0,212,255,.06);color:var(--accent);}
+.pb.active{background:rgba(0,212,255,.1);border-left-color:var(--accent);color:var(--accent);}
+.bi{font-size:13px;width:17px;text-align:center;}
+.bb{margin-left:auto;font-family:var(--mono);font-size:9px;padding:2px 5px;border-radius:3px;}
+.bb.b{background:rgba(0,212,255,.15);color:var(--accent);}
+.bb.g{background:rgba(57,255,20,.1);color:var(--accent3);}
+.bb.w{background:rgba(255,204,0,.15);color:var(--warn);}
+.sd2{height:1px;background:var(--border);margin:7px 13px;opacity:.5;}
+.ei{padding:6px 13px;}
+.ei div{font-family:var(--mono);font-size:10px;color:var(--muted);line-height:2.1;}
+.ctr{display:flex;flex-direction:column;overflow:hidden;background:var(--bg2);}
+.ch{padding:13px 18px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.ct{font-family:var(--head);font-size:11px;letter-spacing:2px;color:var(--accent);}
+.css{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px;}
+.rb{display:flex;align-items:center;gap:6px;padding:7px 15px;background:linear-gradient(135deg,rgba(0,212,255,.2),rgba(0,212,255,.1));border:1px solid var(--accent);border-radius:4px;color:var(--accent);font-family:var(--head);font-size:10px;letter-spacing:2px;cursor:pointer;transition:all .2s;}
+.rb:hover:not(:disabled){background:rgba(0,212,255,.25);box-shadow:0 0 20px rgba(0,212,255,.3);}
+.rb:disabled{opacity:.4;cursor:not-allowed;}
+.rb.running{border-color:var(--warn);color:var(--warn);background:rgba(255,204,0,.1);animation:rp 1s infinite;}
+@keyframes rp{0%,100%{box-shadow:0 0 10px rgba(255,204,0,.2);}50%{box-shadow:0 0 25px rgba(255,204,0,.5);}}
+.cv{flex:1;overflow-y:auto;padding:17px;}
+.cv::-webkit-scrollbar{width:3px;}
+.cv::-webkit-scrollbar-thumb{background:var(--border);}
+.ci{width:100%;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:8px 11px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;transition:border-color .2s;}
+.ci:focus{border-color:var(--accent);}
+.ci::placeholder{color:var(--muted);}
+select.ci{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234a7a9b' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;padding-right:25px;}
+.cl{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:6px;}
+.c2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.c3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;}
+.ps{display:flex;flex-direction:column;margin-top:16px;}
+.st{display:flex;align-items:stretch;}
+.sn{width:25px;height:25px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;background:var(--panel);flex-shrink:0;transition:all .3s;z-index:1;}
+.sn.active{border-color:var(--accent);color:var(--accent);box-shadow:0 0 10px rgba(0,212,255,.4);}
+.sn.done{border-color:var(--accent3);color:var(--accent3);background:rgba(57,255,20,.08);}
+.sn.running{border-color:var(--warn);color:var(--warn);animation:sg 1s linear infinite;}
+.sn.error{border-color:var(--danger);color:var(--danger);}
+@keyframes sg{0%,100%{box-shadow:0 0 6px rgba(255,204,0,.4);}50%{box-shadow:0 0 18px rgba(255,204,0,.8);}}
+.sli{width:2px;flex:1;background:var(--border);min-height:12px;}
+.sli.done{background:var(--accent3);}
+.sc2{display:flex;flex-direction:column;align-items:center;width:31px;flex-shrink:0;}
+.sco{flex:1;padding:0 0 12px 9px;padding-top:1px;}
+.sk{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:10px 12px;transition:all .3s;}
+.sk.active{border-color:rgba(0,212,255,.4);background:rgba(0,212,255,.04);}
+.sk.done{border-color:rgba(57,255,20,.3);}
+.sk.running{border-color:rgba(255,204,0,.4);background:rgba(255,204,0,.03);}
+.sk.error{border-color:rgba(255,34,68,.4);background:rgba(255,34,68,.04);}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;}
+.sna{font-family:var(--ui);font-size:13px;font-weight:700;}
+.sto{font-family:var(--mono);font-size:9px;padding:2px 5px;border-radius:3px;background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.sde{font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.5;}
+.so{margin-top:7px;padding:8px 10px;background:rgba(0,0,0,.35);border-radius:4px;font-family:var(--mono);font-size:10px;color:var(--accent3);line-height:1.6;display:none;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;}
+.so.v{display:block;}
+.so.e{color:var(--danger);}
+.sm{margin:0 18px 18px;background:rgba(0,212,255,.04);border:1px solid rgba(0,212,255,.2);border-radius:5px;padding:12px;display:none;}
+.sm.v{display:block;}
+.smh{font-family:var(--head);font-size:10px;letter-spacing:2px;color:var(--accent);margin-bottom:9px;}
+.smg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;}
+.mst{text-align:center;}
+.mv{font-family:var(--head);font-size:16px;font-weight:900;color:var(--accent);}
+.mv.w{color:var(--warn);}
+.mv.d{color:var(--danger);}
+.mv.g{color:var(--accent3);}
+.mk{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px;}
+.mt{font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1.7;border-top:1px solid var(--border);padding-top:9px;}
+.rp{border-left:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;overflow:hidden;}
+.lh{padding:10px 13px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.lti{font-family:var(--head);font-size:9px;letter-spacing:2px;color:var(--muted);}
+.lc{font-family:var(--mono);font-size:9px;color:var(--muted);cursor:pointer;background:none;border:none;padding:3px 5px;border-radius:3px;}
+.lc:hover{color:var(--accent);}
+.lb{flex:1;overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:2px;}
+.lb::-webkit-scrollbar{width:3px;}
+.lb::-webkit-scrollbar-thumb{background:var(--border);}
+.le{font-family:var(--mono);font-size:10px;line-height:1.5;padding:2px 5px;display:flex;gap:6px;animation:lin .2s ease;}
+@keyframes lin{from{opacity:0;transform:translateX(4px);}to{opacity:1;transform:translateX(0);}}
+.ltt{color:var(--muted);flex-shrink:0;}
+.lm{color:var(--text);word-break:break-word;}
+.le.info .lm{color:var(--accent);}
+.le.ok .lm{color:var(--accent3);}
+.le.warn .lm{color:var(--warn);}
+.le.err .lm{color:var(--danger);}
+.le.mcp .lm{color:#b06aff;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 38 38" fill="none">
+        <polygon points="19,2 36,11 36,27 19,36 2,27 2,11" stroke="#00d4ff" stroke-width="1.5" fill="rgba(0,212,255,0.05)"/>
+        <polygon points="19,8 30,14 30,24 19,30 8,24 8,14" stroke="#00d4ff" stroke-width="1" fill="rgba(0,212,255,0.08)" opacity="0.5"/>
+        <circle cx="19" cy="19" r="4" fill="#00d4ff" opacity="0.9"/>
+      </svg>
+      <div><div class="lt">AXIOM-7</div><div class="ls">THREAT ORCHESTRATOR — FULLY CONNECTED</div></div>
+    </div>
+    <div class="hr">
+      <span class="hl">SERVER</span>
+      <input id="base-url" type="text" value="https://threat-hunt-production.up.railway.app"/>
+      <div id="cs" class="idle" onclick="testConn()">TEST CONNECTION</div>
+      <div class="sp"><div class="sd"></div>LIVE MCP</div>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="sl">// PIPELINES</div>
+      <button class="pb active" onclick="sel('triage')" id="btn-triage"><span class="bi">🎯</span>Ingest + Enrich<span class="bb b">MCP</span></button>
+      <button class="pb" onclick="sel('bulk')" id="btn-bulk"><span class="bi">⚡</span>Bulk Enrich<span class="bb b">MCP</span></button>
+      <button class="pb" onclick="sel('feed')" id="btn-feed"><span class="bi">🌐</span>Feed Ingest<span class="bb g">MCP</span></button>
+      <button class="pb" onclick="sel('search')" id="btn-search"><span class="bi">🔍</span>Search IOCs<span class="bb b">MCP</span></button>
+      <button class="pb" onclick="sel('list')" id="btn-list"><span class="bi">📋</span>List IOCs<span class="bb b">MCP</span></button>
+      <button class="pb" onclick="sel('export')" id="btn-export"><span class="bi">📤</span>Export IOCs<span class="bb w">MCP</span></button>
+      <div class="sd2"></div>
+      <div class="sl">// ARCHITECTURE</div>
+      <div class="ei">
+        <div>UI → <span style="color:var(--accent3)">Railway /call</span></div>
+        <div>Tools → <span style="color:var(--accent3)">Firebase + VT</span></div>
+        <div>RSS → <span style="color:var(--accent3)">auto-scan</span></div>
+      </div>
+      <div class="sd2"></div>
+      <div class="sl">// MCP TOOLS</div>
+      <div class="ei">
+        <div style="color:var(--accent)">ingest_threat</div>
+        <div style="color:var(--accent)">enrich_ioc</div>
+        <div style="color:var(--accent)">bulk_enrich</div>
+        <div style="color:var(--accent)">list_threats</div>
+        <div style="color:var(--accent)">search_threats</div>
+        <div style="color:var(--accent)">extract_threats_from_blog</div>
+        <div style="color:var(--accent)">export_threats</div>
+      </div>
+    </aside>
+
+    <div class="ctr">
+      <div class="ch">
+        <div><div class="ct" id="ptitle">INGEST + ENRICH</div><div class="css" id="psub">ingest_threat → enrich_ioc → Firebase + threat intel</div></div>
+        <button class="rb" id="rbtn" onclick="run()"><span id="ri">▶</span><span id="rl">EXECUTE</span></button>
+      </div>
+      <div class="cv" id="canvas"></div>
+      <div class="sm" id="sm">
+        <div class="smh">// EXECUTION SUMMARY</div>
+        <div class="smg" id="smg"></div>
+        <div class="mt" id="smt"></div>
+      </div>
+    </div>
+
+    <div class="rp">
+      <div class="lh"><div class="lti">// LOG</div><button class="lc" onclick="clr()">CLEAR</button></div>
+      <div class="lb" id="lb"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+// Your Railway server base URL (no trailing slash, no /sse)
+const DEFAULT_SERVER = 'https://threat-hunt-production.up.railway.app';
+
+// ── PIPELINES ─────────────────────────────────────────────────────────────────
+const PL={
+  triage:{ti:'INGEST + ENRICH',su:'ingest_threat → enrich_ioc → Firebase + VT + AbuseIPDB + OTX + Shodan',
+    inp:[{id:'ioc',l:'IOC VALUE',ph:'185.252.177.195',t:'tx'},{id:'it',l:'IOC TYPE',t:'sl',o:['ipv4','ipv6','domain','url','sha256','sha1','md5','email','cve','filename','registry','other']},{id:'tt',l:'THREAT TYPE',t:'sl',o:['malware','phishing','ransomware','apt','c2','infostealer','botnet','credential-access','exfiltration','exploit','other']},{id:'cf',l:'CONFIDENCE',ph:'60',t:'tx'},{id:'sr',l:'SOURCE',ph:'manual',t:'tx'}],
+    st:[{id:'i1',na:'ingest_threat',to:'ingest_threat',de:'Store IOC in Firebase with metadata'},{id:'i2',na:'enrich_ioc',to:'enrich_ioc',de:'VT + AbuseIPDB + OTX + Shodan + GeoIP + PassiveDNS'}]},
+  bulk:{ti:'BULK ENRICH',su:'bulk_enrich → list_threats',
+    inp:[{id:'bl',l:'LIMIT',ph:'10',t:'tx'},{id:'bt',l:'IOC TYPE',t:'sl',o:['any','ipv4','ipv6','domain','url','sha256','sha1','md5','email']},{id:'bc',l:'MIN CONFIDENCE',ph:'0',t:'tx'},{id:'bd',l:'DELAY MS',ph:'1000',t:'tx'}],
+    st:[{id:'b1',na:'bulk_enrich',to:'bulk_enrich',de:'Batch enrich stored IOCs — skips already enriched'},{id:'b2',na:'list_threats',to:'list_threats',de:'List updated IOCs sorted by confidence'}]},
+  feed:{ti:'FEED INGEST',su:'extract_threats_from_blog → bulk_enrich → export_threats + download',
+    inp:[{id:'fu',l:'BLOG / FEED URL',ph:'https://isc.sans.edu/diary/',t:'tx'},{id:'ft',l:'THREAT TYPE',t:'sl',o:['malware','phishing','ransomware','apt','c2','infostealer','botnet','credential-access','exfiltration','exploit','other']},{id:'fc',l:'MIN CONFIDENCE',ph:'40',t:'tx'},{id:'fa',l:'AUTO ENRICH',t:'sl',o:['false','true']}],
+    st:[{id:'f1',na:'extract_threats_from_blog',to:'extract_threats_from_blog',de:'Fetch URL and extract all IOCs into Firebase'},{id:'f2',na:'bulk_enrich',to:'bulk_enrich',de:'Enrich all newly extracted IOCs in batch'},{id:'f3',na:'export_threats',to:'export_threats',de:'Export enriched IOCs as CSV — auto download'}]},
+  search:{ti:'SEARCH IOCS',su:'search_threats — keyword / type / verdict / confidence',
+    inp:[{id:'sq',l:'KEYWORD',ph:'e.g. 185.252',t:'tx'},{id:'sv',l:'VERDICT',t:'sl',o:['_any','malicious','suspicious','clean','unknown']},{id:'st2',l:'IOC TYPE',t:'sl',o:['_any','ipv4','ipv6','domain','url','sha256','sha1','md5','email']},{id:'sc',l:'MIN CONFIDENCE',ph:'0',t:'tx'}],
+    st:[{id:'s1',na:'search_threats',to:'search_threats',de:'Query IOC database with applied filters'}]},
+  list:{ti:'LIST IOCS',su:'list_threats — all stored IOCs sorted by confidence',
+    inp:[{id:'ll',l:'LIMIT',ph:'30',t:'tx'},{id:'le',l:'ENRICHED ONLY',t:'sl',o:['false','true']}],
+    st:[{id:'l1',na:'list_threats',to:'list_threats',de:'Retrieve all IOCs sorted by confidence (highest first)'}]},
+  export:{ti:'EXPORT IOCS',su:'export_threats — STIX-lite / CSV / JSON-lines + auto download',
+    inp:[{id:'ef',l:'FORMAT',t:'sl',o:['csv','stix-lite','json-lines']},{id:'ev',l:'VERDICT',t:'sl',o:['any','malicious','suspicious','clean','unknown']},{id:'et',l:'IOC TYPE',t:'sl',o:['any','ipv4','ipv6','domain','url','sha256','sha1','md5','email','cve','filename','registry','other']},{id:'ec',l:'MIN CONFIDENCE',ph:'0',t:'tx'}],
+    st:[{id:'e1',na:'export_threats',to:'export_threats',de:'Export IOCs and trigger browser file download'}]}
+};
+
+let cur='triage',running=false,t0=Date.now();
+
+function base(){return(document.getElementById('base-url').value||DEFAULT_SERVER).replace(/\/+$/,'');}
+function ts(){const s=Math.floor((Date.now()-t0)/1000);return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor((s%3600)/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function lg(msg,type=''){const b=document.getElementById('lb');const e=document.createElement('div');e.className=`le ${type}`;e.innerHTML=`<span class="ltt">${ts()}</span><span class="lm">${msg}</span>`;b.appendChild(e);b.scrollTop=b.scrollHeight;}
+function clr(){document.getElementById('lb').innerHTML='';lg('Log cleared','info');}
+function v(id){return(document.getElementById('i-'+id)?.value||'').trim();}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// ── CONNECTION TEST ────────────────────────────────────────────────────────────
+async function testConn(){
+  const url=base();
+  const c=document.getElementById('cs');
+  c.textContent='TESTING...';c.className='idle';
+  lg('Testing: '+url+'/health','info');
+  try{
+    const r=await fetch(url+'/health',{signal:AbortSignal.timeout(6000)});
+    const d=await r.json();
+    if(d.status==='ok'){
+      c.textContent='ONLINE ✓';c.className='ok';
+      lg('Connected — v'+d.version+' port '+d.port,'ok');
+    }else throw new Error('unexpected status');
+  }catch(e){
+    c.textContent='OFFLINE';c.className='err';
+    lg('Cannot reach server: '+e.message,'err');
+    lg('Check your Railway URL above','warn');
+  }
+}
+
+// ── CALL MCP TOOL via /call endpoint ─────────────────────────────────────────
+async function mcp(tool,params){
+  lg(`→ ${tool}(${JSON.stringify(params).slice(0,70)}…)`,'mcp');
+  try{
+    const res=await fetch(base()+'/call',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({tool,params})
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const d=await res.json();
+    if(d.error)throw new Error(d.error);
+    lg(`✓ ${tool}`,'ok');
+    return{ok:true,data:d.data};
+  }catch(e){
+    lg(`✗ ${tool}: ${e.message}`,'err');
+    return{error:e.message};
+  }
+}
+
+// ── STEP STATE ────────────────────────────────────────────────────────────────
+function setS(id,st){
+  const n=document.getElementById('n-'+id),sk=document.getElementById('k-'+id),sl=document.getElementById('sl-'+id);
+  if(n)n.className='sn '+st;if(sk)sk.className='sk '+st;
+  if(sl&&(st==='done'||st==='active'))sl.className='sli done';
+}
+function sOut(id,txt,e=false){const o=document.getElementById('o-'+id);if(o){o.textContent=txt;o.className='so v'+(e?' e':'');}}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render(){
+  const p=PL[cur];
+  document.getElementById('ptitle').textContent=p.ti;
+  document.getElementById('psub').textContent=p.su;
+  document.getElementById('sm').classList.remove('v');
+  const cc=p.inp.length<=2?'c2':'c3';
+  let h=`<div style="margin-bottom:16px"><div class="cl">// CONFIGURATION</div><div class="${cc}">`;
+  p.inp.forEach(i=>{
+    h+=`<div><div class="cl" style="margin-bottom:5px">${i.l}</div>`;
+    if(i.t==='sl'){h+=`<select class="ci" id="i-${i.id}">`;i.o.forEach(o=>h+=`<option value="${o}">${o.replace('_any','any')}</option>`);h+=`</select>`;}
+    else h+=`<input class="ci" id="i-${i.id}" type="text" placeholder="${i.ph||''}"/>`;
+    h+='</div>';
+  });
+  h+='</div></div><div class="cl" style="margin-bottom:8px">// STEPS</div><div class="ps">';
+  p.st.forEach((s,i)=>{
+    const last=i===p.st.length-1;
+    h+=`<div class="st"><div class="sc2"><div class="sn" id="n-${s.id}">${i+1}</div>${!last?`<div class="sli" id="sl-${s.id}"></div>`:''}</div>
+    <div class="sco"><div class="sk" id="k-${s.id}"><div class="sh"><div class="sna">${s.na}</div><span class="sto">${s.to}</span></div>
+    <div class="sde">${s.de}</div><div class="so" id="o-${s.id}"></div></div></div></div>`;
+  });
+  h+='</div>';
+  document.getElementById('canvas').innerHTML=h;
+}
+
+function sel(id){
+  cur=id;document.querySelectorAll('.pb').forEach(b=>b.classList.remove('active'));
+  const b=document.getElementById('btn-'+id);if(b)b.classList.add('active');
+  render();lg('Pipeline: '+PL[id].ti,'info');
+}
+
+function summary(stats,text){
+  document.getElementById('smg').innerHTML=stats.map(s=>`<div class="mst"><div class="mv ${s.c||''}">${s.v}</div><div class="mk">${s.k}</div></div>`).join('');
+  document.getElementById('smt').textContent=text;
+  document.getElementById('sm').classList.add('v');
+  document.getElementById('sm').scrollIntoView({behavior:'smooth',block:'nearest'});
+  lg('Complete ✓','ok');
+}
+
+function dl(data,fmt){
+  if(!data||data.length<10)return;
+  const ext=fmt==='stix-lite'?'json':fmt==='json-lines'?'jsonl':'csv';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'text/plain'}));
+  a.download=`ioc_export_${Date.now()}.${ext}`;a.click();
+  lg('File downloaded ✓','ok');
+}
+
+// ── RUNNER ────────────────────────────────────────────────────────────────────
+async function run(){
+  if(running)return;
+  running=true;t0=Date.now();
+  const btn=document.getElementById('rbtn');
+  btn.classList.add('running');btn.disabled=true;
+  document.getElementById('ri').textContent='⟳';
+  document.getElementById('rl').textContent='RUNNING';
+  document.getElementById('sm').classList.remove('v');
+  lg('Executing: '+PL[cur].ti,'info');
+  try{
+    if(cur==='triage') await doTriage();
+    else if(cur==='bulk') await doBulk();
+    else if(cur==='feed') await doFeed();
+    else if(cur==='search') await doSearch();
+    else if(cur==='list') await doList();
+    else if(cur==='export') await doExport();
+  }catch(e){lg('Error: '+e.message,'err');}
+  btn.classList.remove('running');btn.disabled=false;
+  document.getElementById('ri').textContent='▶';
+  document.getElementById('rl').textContent='EXECUTE';
+  running=false;
+}
+
+// ── PIPELINES ─────────────────────────────────────────────────────────────────
+async function doTriage(){
+  const ioc=v('ioc')||'185.252.177.195';
+  const ioc_type=v('it')||'ipv4';
+  const threat_type=v('tt')||'malware';
+  const confidence=Math.min(100,Math.max(0,parseInt(v('cf'))||60));
+  const source=v('sr')||'axiom7';
+
+  setS('i1','running');
+  const r1=await mcp('ingest_threat',{ioc,ioc_type,threat_type,confidence,source,enrich:false,tags:[]});
+  sOut('i1',r1.ok?r1.data:'ERROR: '+r1.error,!!r1.error);
+  setS('i1',r1.ok?'done':'error');
+  if(r1.error)return;
+
+  setS('i2','running');
+  const r2=await mcp('enrich_ioc',{ioc,ioc_type,use_virustotal:true,use_abuseipdb:true,use_otx:true,use_shodan:true,use_geo:true,use_passive_dns:true});
+  sOut('i2',r2.ok?r2.data:'ERROR: '+r2.error,!!r2.error);
+  setS('i2',r2.ok?'done':'error');
+
+  summary(
+    [{v:ioc_type.toUpperCase(),k:'TYPE'},{v:confidence+'%',k:'CONFIDENCE'},{v:threat_type.toUpperCase(),k:'CATEGORY',c:'w'},{v:r2.ok?'✓':'✗',k:'ENRICHED',c:r2.ok?'g':'d'}],
+    `Ingest + enrichment complete for ${ioc}. All 6 sources queried via Railway → Firebase.`
+  );
+}
+
+async function doBulk(){
+  const limit=Math.min(50,Math.max(1,parseInt(v('bl'))||10));
+  const ioc_type=v('bt')||'any';
+  const min_confidence=Math.min(100,Math.max(0,parseInt(v('bc'))||0));
+  const delay_ms=Math.min(5000,Math.max(500,parseInt(v('bd'))||1000));
+
+  setS('b1','running');
+  const p={limit,min_confidence,delay_ms,skip_enriched:true};
+  if(ioc_type!=='any')p.ioc_type=ioc_type;
+  const r1=await mcp('bulk_enrich',p);
+  sOut('b1',r1.ok?r1.data:'ERROR: '+r1.error,!!r1.error);
+  setS('b1',r1.ok?'done':'error');
+  if(r1.error)return;
+
+  setS('b2','running');
+  const r2=await mcp('list_threats',{limit:30,show_enriched_only:true});
+  sOut('b2',r2.ok?r2.data:'ERROR: '+r2.error,!!r2.error);
+  setS('b2',r2.ok?'done':'error');
+
+  summary(
+    [{v:limit,k:'LIMIT'},{v:ioc_type.toUpperCase(),k:'TYPE'},{v:min_confidence+'%',k:'MIN CONF'},{v:r1.ok?'✓':'✗',k:'STATUS',c:r1.ok?'g':'d'}],
+    `Bulk enrichment complete. Up to ${limit} IOCs enriched. Results saved to Firebase.`
+  );
+}
+
+async function doFeed(){
+  const url=v('fu')||'https://isc.sans.edu/diary/';
+  const force_type=v('ft')||'malware';
+  const min_confidence=Math.min(100,Math.max(0,parseInt(v('fc'))||40));
+  const auto_enrich=v('fa')==='true';
+
+  setS('f1','running');
+  const r1=await mcp('extract_threats_from_blog',{url,force_type,min_confidence,auto_enrich,enrich_limit:10});
+  sOut('f1',r1.ok?r1.data:'ERROR: '+r1.error,!!r1.error);
+  setS('f1',r1.ok?'done':'error');
+  if(r1.error)return;
+
+  await sleep(1000);
+  setS('f2','running');
+  const r2=await mcp('bulk_enrich',{limit:20,min_confidence:0,delay_ms:1000,skip_enriched:true});
+  sOut('f2',r2.ok?r2.data:'ERROR: '+r2.error,!!r2.error);
+  setS('f2',r2.ok?'done':'error');
+
+  setS('f3','running');
+  const r3=await mcp('export_threats',{format:'csv',verdict:'any',ioc_type:'any',min_confidence:0,limit:500});
+  sOut('f3',r3.ok?r3.data:'ERROR: '+r3.error,!!r3.error);
+  setS('f3',r3.ok?'done':'error');
+  if(r3.ok)dl(r3.data,'csv');
+
+  summary(
+    [{v:force_type.toUpperCase(),k:'CATEGORY',c:'w'},{v:min_confidence+'%',k:'MIN CONF'},{v:'CSV',k:'FORMAT'},{v:r3.ok?'⬇':'✗',k:'DOWNLOADED',c:r3.ok?'g':'d'}],
+    `Feed ingestion complete from ${url}. IOCs extracted, enriched, exported to CSV.`
+  );
+}
+
+async function doSearch(){
+  const query=v('sq');
+  const verdict=v('sv');
+  const ioc_type=v('st2');
+  const min_confidence=Math.min(100,Math.max(0,parseInt(v('sc'))||0));
+
+  setS('s1','running');
+  const p={limit:50,enriched_only:false};
+  if(query)p.query=query;
+  if(verdict&&!verdict.startsWith('_'))p.verdict=verdict;
+  if(ioc_type&&!ioc_type.startsWith('_'))p.ioc_type=ioc_type;
+  if(min_confidence>0)p.min_confidence=min_confidence;
+  const r=await mcp('search_threats',p);
+  sOut('s1',r.ok?r.data:'ERROR: '+r.error,!!r.error);
+  setS('s1',r.ok?'done':'error');
+
+  summary(
+    [{v:query||'ALL',k:'QUERY'},{v:(verdict||'any').replace('_any','any').toUpperCase(),k:'VERDICT'},{v:(ioc_type||'any').replace('_any','any').toUpperCase(),k:'TYPE'},{v:r.ok?'✓':'✗',k:'STATUS',c:r.ok?'g':'d'}],
+    `Search complete. Results shown above.`
+  );
+}
+
+async function doList(){
+  const limit=Math.min(200,Math.max(1,parseInt(v('ll'))||30));
+  const show_enriched_only=v('le')==='true';
+
+  setS('l1','running');
+  const r=await mcp('list_threats',{limit,show_enriched_only});
+  sOut('l1',r.ok?r.data:'ERROR: '+r.error,!!r.error);
+  setS('l1',r.ok?'done':'error');
+
+  summary(
+    [{v:limit,k:'LIMIT'},{v:show_enriched_only?'YES':'NO',k:'ENRICHED ONLY'},{v:'CONF↓',k:'SORTED'},{v:r.ok?'✓':'✗',k:'STATUS',c:r.ok?'g':'d'}],
+    `IOC list retrieved from Firebase. Sorted by confidence (highest first).`
+  );
+}
+
+async function doExport(){
+  const format=v('ef')||'csv';
+  const verdict=v('ev')||'any';
+  const ioc_type=v('et')||'any';
+  const min_confidence=Math.min(100,Math.max(0,parseInt(v('ec'))||0));
+
+  setS('e1','running');
+  const r=await mcp('export_threats',{format,verdict,ioc_type,min_confidence,limit:500});
+  sOut('e1',r.ok?r.data:'ERROR: '+r.error,!!r.error);
+  setS('e1',r.ok?'done':'error');
+  if(r.ok)dl(r.data,format);
+
+  summary(
+    [{v:format.toUpperCase(),k:'FORMAT'},{v:verdict.toUpperCase(),k:'VERDICT'},{v:ioc_type.toUpperCase(),k:'TYPE'},{v:r.ok?'⬇':'✗',k:'DOWNLOADED',c:r.ok?'g':'d'}],
+    `Export complete. File downloaded. Ready for SIEM/EDR ingestion.`
+  );
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+render();
+lg('AXIOM-7 initialized','info');
+lg('Server: '+DEFAULT_SERVER,'ok');
+// Auto-test connection on load
+setTimeout(testConn, 500);
+</script>
+</body>
+</html>
